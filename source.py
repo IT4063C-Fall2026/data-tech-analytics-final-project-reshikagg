@@ -10,24 +10,32 @@
 # 📝 <!-- Answer Below -->
 # The problem I want to look into is whether there is a correlation between educational achievements and the quality of life in rural communities in Nepal. In the rural communities, many families have difficulty with poverty, hard land, and limited schools. There are government groups and non-profit organizations that help out money towards education, hoping that it will help lead to a better life for families. But we do not really know whether going to school is leading people to a better life in rural areas, like higher wealth, better jobs, or basic needs.
 
-# ## Project Question
+# okay fro cell 2 ## Project Question
 # *What specific question are you seeking to answer with this project? This is not the same as the questions you ask to limit the scope of the project. 📝* <!-- Answer Below -->
 # 
-# Is higher educational achievement associated with employment status among adults in rural Nepal?
-# Which quality of life factor has the strongest relationship with educational achievement?
-# Is educational achievement associated with access to basic household services?
-# How does household wealth vary across different levels of educational achievement?
+# ## Project Questions
+# 
+# 1. How does household wealth vary across different levels of educational achievement in rural Nepal?
+# 2. Is educational achievement associated with access to electricity in rural households?
+# 3. Is educational achievement associated with access to different drinking water sources in rural households?
+# 4. Which household factors are most useful for predicting educational achievement in rural Nepal?
 
 # ## What would an answer look like?
 # *What is your hypothesized answer to your question?*
+# 
 # 📝 <!-- Answer Below -->
-# I plan to use charts and statistics to answer my questions. 
 # 
-# For the relationship between household wealth and educational achievement, I can create a boxplot/scatter plot. This can show whether households with higher educational achievement have different wealth levels.
+# I plan to use charts, statistics, and machine learning models to answer my project questions.
 # 
-# For education and employment, I can create a grouped bar chart that compares the percentage of working adults in different employment types.
+# For the relationship between household wealth and educational achievement, I will create a boxplot to compare household wealth scores across different education levels. This will show whether households with higher educational achievement tend to have different wealth scores.
 # 
-# For education and access to basic services, I will create a stacked bar chart that compares the percentage of the different education groups to their access to electricity, drinking water, or sanitation.
+# I will also create an interactive Plotly boxplot to explore household wealth scores across education levels. This will allow users to hover over the chart and explore the data in more detail.
+# 
+# For the relationship between education and access to electricity, I will create a stacked bar chart. This will compare the percentage of households with and without electricity across different education groups.
+# 
+# For the relationship between education and drinking water sources, I will create a bar chart to compare drinking water source categories across education groups. This will help show whether access to different water sources is associated with educational achievement.
+# 
+# Finally, I will use machine learning classification models to predict educational achievement based on household wealth, electricity access, and drinking water source. I will compare model performance using F1-score, recall, precision, and accuracy to determine how well these factors predict education level and which model performs best.
 
 # ## Data Sources
 # *What 3 data sources have you identified for this project?*
@@ -39,18 +47,20 @@
 # 
 # The DHS data contains household information for each individual, while the World Bank and UNESCO datasets contain national-level economic and education indicators. I will aggregate the DHS household data by year (2022) and region, and connect the regional average to the World Bank and UNESCO datasets by year(2022) and country (Nepal) as the matching key.
 
-# In[1]:
+# In[44]:
 
 
+from pathlib import Path
 import pandas as pd
 import urllib.request
 import json
+import plotly.express as px
 
 
 # SOURCE 1: Local Microdata File (.DTA)
 
 dhs = pd.read_stata(
-    r"C:\Users\reshi\OneDrive\Desktop\Fall 2026\Data Tech Analytics\NPPR82FL.DTA"
+    Path(r"C:\Users\reshi\OneDrive\Desktop\Fall 2026\Data Tech Analytics\NPPR82FL.DTA")
 )
 
 
@@ -95,20 +105,22 @@ print("2. World Bank API Shape:", worldbank_df.shape)
 print("3. UNESCO / SDG Web Data Shape:", unesco_df.shape)
 
 
-# In[2]:
+# In[32]:
 
 
+## Data Inspection
+
+#DHS dataset
 ## Data Inspection
 
 #DHS dataset
 print("DHS first five rows:")
 display(dhs.head())
 
-print("\nDHS dimensions:")
-print(dhs.shape)
-
+print("\nDHS dimensions:",dhs.shape)
 print("\nDHS data types:")
 print(dhs.dtypes.value_counts())
+
 
 #World Bank GDP dataset
 print("\nWorld Bank GDP Data:")
@@ -235,7 +247,7 @@ display(rural_eda.head())
 # 
 # I have renamed the important variables for clarity and scaled the wealth score by dividing it by 100,00. 
 
-# In[5]:
+# In[36]:
 
 
 # Visualization 1: Education-Level Distribution in Rural Nepal
@@ -243,7 +255,7 @@ display(rural_eda.head())
 education_data=rural_eda[
     rural_eda["education_level"].notna()
 ].copy()
-plt.Figure(figsize=(10,6))
+plt.figure(figsize=(10,6))
 
 sns.countplot(
     data=education_data,
@@ -256,8 +268,8 @@ plt.title("Distribution of Education Levels in Rural Nepal")
 plt.xlabel("Number of Records")
 plt.ylabel("education_level")
 
-plt.tight_layout
-plt.show
+plt.tight_layout()
+plt.show()
 
 
 # Visualization 1: Education-Level Distribution in Rural Nepal
@@ -265,7 +277,7 @@ plt.show
 # 
 # This bar chart shows the distribution of education level within rural Nepal. The chart helps show which education level is the most common and which is less represented. Records that do not have missing education level values are excluded. This is the starting point to examine whether there is a correlation with education achievement and household health and access to basic services.
 
-# In[6]:
+# In[37]:
 
 
 # Visualization 2: Household Wealth by Education Level
@@ -275,7 +287,7 @@ wealth_plot_df=rural_eda[
     & rural_eda["wealth_index_score_scaled"].notna()
 ].copy()
 
-plt.Figure(figsize=(11,6))
+plt.figure(figsize=(11,6))
 sns.boxplot(
     data=wealth_plot_df,
     x="education_level",
@@ -283,12 +295,18 @@ sns.boxplot(
     color="lightblue"
 )
 
-plt.title("Household Wealth by Education Level in Rural Neapl")
+plt.title("Household Wealth by Education Level in Rural Nepal")
 plt.xlabel("Education Level")
 plt.ylabel("Scaled DHS Wealth Index Score")
 plt.xticks(rotation=25, ha="right")
-plt.tight_layout
-plt.show
+plt.tight_layout()
+plt.show()
+
+
+# In[ ]:
+
+
+
 
 
 # Visualization 2: Household Wealth by Education Level
@@ -368,8 +386,62 @@ plt.tight_layout()
 plt.show()
 
 
+# Viusazliton 4: 
+
+# In[46]:
+
+
+# Prepare data for interactive visualization
+interactive_water = rural_eda[
+    rural_eda["education_level"].notna()
+    & rural_eda["drinking_water_source"].notna()
+].copy()
+
+# Calculate percentage of each drinking water source within education groups
+water_interactive_pct = (
+    pd.crosstab(
+        interactive_water["education_level"],
+        interactive_water["drinking_water_source"],
+        normalize="index"
+    ) * 100
+).reset_index()
+
+# Convert data into long format for Plotly
+water_interactive_long = water_interactive_pct.melt(
+    id_vars="education_level",
+    var_name="drinking_water_source",
+    value_name="percentage"
+)
+
+
+# Create an interactive heatmap using the existing water_pct table
+
+fig = px.imshow(
+    water_pct,
+    text_auto=".1f",
+    aspect="auto",
+    color_continuous_scale="YlGnBu",
+    title="Interactive Drinking Water Sources by Education Level in Rural Nepal",
+    labels={
+        "x": "Drinking Water Source",
+        "y": "Education Level",
+        "color": "Percentage of Households"
+    }
+)
+
+fig.update_layout(
+    width=1100,
+    height=650,
+    xaxis_tickangle=45,
+    title_x=0.5
+)
+
+fig.show()
+
+
+
 # ## 2. Data Cleaning 
-# In this section, I have prepared the Nepal DHS 2022 data for analysis. I noticed that there were missing values, duplicate records, unusual values, and data type issues. I removed columns that had no data, checked for duplicate records, cleaned up variable names, and prepared a subset of rural records for the reach questions. Rather than automatically replacing or deleting scores, I maintained the missing values and usual records. These cleaning decisions improved the consistency of the data while maintaining the information.
+# In this section, I have prepared the Nepal DHS 2022 data for analysis. I noticed that there were missing values, duplicate records, unusul values, and data type issues. I removed columns that had no data, checked for duplicate records, cleaned up variable names, and prepared a subset of rural records for the reach questions. Rather than automatically replacing or deleting scores, I maintained the missing values and unusual records. These cleaning decisions improved the consistency of the data while maintaining the information.
 
 # In[9]:
 
@@ -441,19 +513,20 @@ display(
 )
 
 
-# In[11]:
+# In[41]:
 
 
 # 2.3 prepare rural dataset
 
 rural_clean =dhs_clean[
-    dhs_clean["residence_type"]=="rural"
+    dhs_clean["residence_type"].astype(str).str.strip().str.lower()== "rural"
 ].copy()
 
 print("Rural dataset shape:",rural_clean.shape)
 print("\nResidence type counts:")
 display(rural_clean["residence_type"].value_counts())
 
+assert rural_clean["residence_type"].str.strip().str.lower().eq("rural").all()
 rural_columns=[
     "education_level",
     "education_grade",
@@ -557,35 +630,41 @@ display(rural_analysis["education_level"].value_counts())
 
 # ## 3. Machine Learning Plan
 # 
-# 3.1 What type of machine learning model are you planning to use?
+# ### 3.1 What type of machine learning model are you planning to use?
 # 
-# I plan to use the decision tree classifier to dive more into the relationship between household living conditions and education level in rural Nepal. The model can help predict expected education level based on the household wealth score, drinking water, and electricity access.
+# I plan to use a Decision Tree Classifier as my primary machine learning model to explore the relationship between household living conditions and educational achievement in rural Nepal. The model will predict education levels based on household wealth score, drinking water source, and electricity access. I will also compare its performance with other classification models.
 # 
-# 3.2 What are the challenges have you identified/are you anticipating in building your machine learning model?
+# ### 3.2 What challenges have you identified or are anticipating in building your machine learning model?
 # 
-# One main challenge is the missing data. Another would be that some education categories have more records than others. The dataset also contains multiple records with the same household.
+# One main challenge is missing data. Another challenge is that some education categories have more records than others, which may create imbalance. The dataset also contains multiple records associated with the same household.
+# ### 3.3 How are you planning to address these challenges?
 # 
-# 3.3 How are you planning to address these challenges?
+# I plan to identify unknown education levels and exclude records with missing or unknown target values from the model. I will convert categorical variables into numerical representations before training. I will also use preprocessing pipelines to handle missing values and compare model performance against a baseline model.I want to report the household identifier to keep records from the same household when splitting the data. Finally, I will interpret the findings as associations rather than evidence of cause and effect.
 # 
-# I plan to record unknown education levels and exclude the "don't know" from the model. I will change categorical variables to numerical values before training the model. I also plan to compare the model's accuracy with a baseline model using precision and recall to evaluate the predictions. If possible, I want to report the household identifier when splitting the data. Rather than seeing it as cause and effect, I will see the results as associations.
+# ### 1. Ask
 # 
-# 1. Ask
-#  The goal of this project is to see whether educational attainment is associated with the quality of life in rural communities in Nepal. I want to get a better understanding of whether people with higher educational attainment tend to have better housing conditions, like better health or access to basic services.
+# The goal of this project is to examine whether educational attainment is associated with quality of life in rural communities in Nepal. I want to better understand whether individuals with higher educational attainment tend to live in households with better living conditions, including greater household wealth and access to basic services.
 # 
-# 2. Prepare
-# I will use the Nepal Demographic and Health Survey (2022) as my main dataset. I will focus on rural areas and use education level as the target variable. Predictor variables will consist of health score, drinking water source, and electricity access. Any records with missing or unknown education level will be excluded. I will continue to use the dataset split into training and testing sets while keeping individuals from the same household together.
+# ### 2. Prepare
 # 
-# 3. Process
-# I will use scikit-learn pipelines to prepare the dataset for machine learning. Missing numerical values will be replaced using the median, and missing categorical values will be handled using the most frequent value.
+# I will use the Nepal Demographic and Health Survey (2022) as my primary dataset. I will focus on rural households and use education level as the target variable. Predictor variables will consist of household wealth score, drinking water source, and electricity access. Any records with missing or unknown education level will be excluded. I will continue to use the dataset split into training and testing sets while keeping individuals from the same household together.
 # 
-# 4. Analyze
-# I will use multiple classification models like Decision Tree Classifier, Random Forest Classifier, Logistic Regression, and baseline models. My main model will be the Decision Tree. I will also review which household characteristics contribute the most to predicting educational achievement.
+# ### 3. Process
 # 
-# 5. Evaluate
-# I will evaluate the model using F1 score, recall, precision, and accuracy. I will correlate this performance with the testing dataset and use confusion matrices to see how accurately each model will classify the different education levels.
+# I will use scikit-learn pipelines to prepare the dataset for machine learning. Missing numerical values will be replaced using the median, and missing categorical values will be handled using the most frequent value. Categorical variables will also be encoded into numerical values so they can be used by the classification models.
 # 
-# 6. Share
-# The summary will consist of results and discuss whether household wealth and access to basic services are related to education achievement in rural Nepal. I will explain the dataset limitations and interpret the findings as associations rather than cause and effect.
+# ### 4. Analyze
+# 
+# I will use multiple classification models, including a Decision Tree Classifier, Random Forest Classifier, Logistic Regression, and a baseline model. The Decision Tree will be my primary model. I will also review which household characteristics contribute the most to predicting educational achievement.
+# 
+# 
+# ### 5. Evaluate
+# 
+# I will evaluate model performance using accuracy, precision, recall, and F1-score on the testing dataset. I will also use confusion matrices to examine how accurately each model classifies the different education levels. These results will help identify the strengths and limitations of each model.
+# 
+# ### 6. Share
+# 
+# The final summary will present the results and discuss whether household wealth and access to basic services are associated with educational achievement in rural Nepal. I will also explain the dataset limitations and interpret the findings as associations rather than cause and effect.
 
 # 3.1  Prepare Machine Learning Dataset
 # 
@@ -879,7 +958,7 @@ for model_name, pipeline in trained_models.items():
 # 
 # To select the strongest trained model, the classification model was compared by the macro F1-score. Random Forest was selected because it has the highest macro F1-score. The metric was used to select the model because it gave each education category equal importance.
 
-# In[30]:
+# In[27]:
 
 
 #3.11 Select Best Model 
@@ -917,7 +996,7 @@ print(f"Best Model F1 Score: {results_df.loc[best_model_name, 'f1_score']:.3f}")
 # 📝 <!-- Start Discussing the project here; you can add as many code cells as you need -->
 # I will begin by cleaning and organizing the DHS 2022 data and filtering to focus more on rural households in Nepal. I plan to group participants by their education and compare household wealth, employment status, and access to basic services. I plan to use charts, correlations, and statistics to identify any trends, patterns, or relationships. The DHS will be my main dataset; the World Bank and UNESCO will be used to support the information.
 
-# In[ ]:
+# In[28]:
 
 
 # Start your code here
@@ -930,7 +1009,7 @@ print(f"Best Model F1 Score: {results_df.loc[best_model_name, 'f1_score']:.3f}")
 # 2. World Bank: https://data.worldbank.org/country/nepal 
 # 3. UNESCO UIS: https://www.uis.unesco.org/en/data/sdg4-country-profiles? 
 
-# In[ ]:
+# In[29]:
 
 
 # ⚠️ Make sure you run this cell at the end of your notebook before every submission!
