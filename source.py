@@ -5,15 +5,11 @@
 # 
 # ![Banner](./assets/banner.jpeg)
 
-# ## Education and Quality of Life in Rural Communities in Nepal
-# *What problem are you (or your stakeholder) trying to address?*
-# 📝 <!-- Answer Below -->
-# The problem I want to look into is whether there is a correlation between educational achievements and the quality of life in rural communities in Nepal. In the rural communities, many families have difficulty with poverty, hard land, and limited schools. There are government groups and non-profit organizations that help out money towards education, hoping that it will help lead to a better life for families. But we do not really know whether going to school is leading people to a better life in rural areas, like higher wealth, better jobs, or basic needs.
+# The problem I want to look into is whether there is a correlation between educational achievements and the quality of life in rural communities in Nepal. In the rural communities, many families have difficulty with poverty, hard land, and limited schools. There are government groups and non-profit organizations that help out money towards education, hoping that it will help lead to a better life for families. But we do not really know whether going to school is leading people to a better life in rural areas, like higher wealth, better jobs, or basic needs.The Nepal Demographic and Health Survey 2022 give inforamtion on edcaution,household wealth, and access to basic services that can look into the relationships.(Ministry of Health and Population [Nepal], New ERA, & ICF, 2023).
 
-# okay fro cell 2 ## Project Question
+# ## Project Question
 # *What specific question are you seeking to answer with this project? This is not the same as the questions you ask to limit the scope of the project. 📝* <!-- Answer Below -->
 # 
-# ## Project Questions
 # 
 # 1. How does household wealth vary across different levels of educational achievement in rural Nepal?
 # 2. Is educational achievement associated with access to electricity in rural households?
@@ -29,11 +25,13 @@
 # 
 # For the relationship between household wealth and educational achievement, I will create a boxplot to compare household wealth scores across different education levels. This will show whether households with higher educational achievement tend to have different wealth scores.
 # 
+# I will also create an interactive Ploty scatter plot to explore the household wealth throughout the education levels. This will allo users to hover over different point and examine in more detail.
+# 
 # I will also create an interactive Plotly boxplot to explore household wealth scores across education levels. This will allow users to hover over the chart and explore the data in more detail.
 # 
 # For the relationship between education and access to electricity, I will create a stacked bar chart. This will compare the percentage of households with and without electricity across different education groups.
 # 
-# For the relationship between education and drinking water sources, I will create a bar chart to compare drinking water source categories across education groups. This will help show whether access to different water sources is associated with educational achievement.
+# For the relationship between education and drinking water sources, I will create a bar chart to compare drinking water source categories across education groups. This will help show whether access to different water sources is associateno i d with educational achievement.
 # 
 # Finally, I will use machine learning classification models to predict educational achievement based on household wealth, electricity access, and drinking water source. I will compare model performance using F1-score, recall, precision, and accuracy to determine how well these factors predict education level and which model performs best.
 
@@ -45,9 +43,10 @@
 # 2. World Bank Data - Helps support information on education, employment, and poverty.
 # 3. UNESCO Institute for Statistics - Supports education and educational achievement data.
 # 
-# The DHS data contains household information for each individual, while the World Bank and UNESCO datasets contain national-level economic and education indicators. I will aggregate the DHS household data by year (2022) and region, and connect the regional average to the World Bank and UNESCO datasets by year(2022) and country (Nepal) as the matching key.
+# The DHS data contains household information for each individual, while the World Bank and UNESCO datasets contain national-level economic and education indicators. I will aggregate the DHS household data by year (2022) and region, and match the regional average to the World Bank and UNESCO datasets by year (2022) and country (Nepal) as the matching key. The nation-level indicators are analyzed separately rather than directly merging them with individual household records.
+# 
 
-# In[44]:
+# In[1]:
 
 
 from pathlib import Path
@@ -105,7 +104,7 @@ print("2. World Bank API Shape:", worldbank_df.shape)
 print("3. UNESCO / SDG Web Data Shape:", unesco_df.shape)
 
 
-# In[32]:
+# In[2]:
 
 
 ## Data Inspection
@@ -247,26 +246,36 @@ display(rural_eda.head())
 # 
 # I have renamed the important variables for clarity and scaled the wealth score by dividing it by 100,00. 
 
-# In[36]:
+# In[40]:
 
 
 # Visualization 1: Education-Level Distribution in Rural Nepal
 
-education_data=rural_eda[
+education_data = rural_eda[
     rural_eda["education_level"].notna()
 ].copy()
-plt.figure(figsize=(10,6))
+
+education_data["education_display"] = (
+    education_data["education_level"]
+    .astype(str)
+    .replace({
+        "no education, preschool/early childhood education":
+            "No Education / Preschool"
+    })
+)
+
+plt.figure(figsize=(10, 6))
 
 sns.countplot(
     data=education_data,
-    y="education_level",
-    order=education_data["education_level"].value_counts().index,
+    y="education_display",
+    order=education_data["education_display"].value_counts().index,
     color="steelblue"
 )
 
 plt.title("Distribution of Education Levels in Rural Nepal")
 plt.xlabel("Number of Records")
-plt.ylabel("education_level")
+plt.ylabel("Education Level")
 
 plt.tight_layout()
 plt.show()
@@ -275,22 +284,32 @@ plt.show()
 # Visualization 1: Education-Level Distribution in Rural Nepal
 # 
 # 
-# This bar chart shows the distribution of education level within rural Nepal. The chart helps show which education level is the most common and which is less represented. Records that do not have missing education level values are excluded. This is the starting point to examine whether there is a correlation with education achievement and household health and access to basic services.
+# This bar chart shows the distribution of education level within rural Nepal. The chart helps show which education level is the most common and which is less represented. Records that do not have missing education level values are excluded. This is the starting point to examine whether there is a correlation with education achievement and household health and access to basic services.The education distribution shows that basic education is the largest category in the rural dataset, with approximately 12,100 records. This is followed by No Education / Preschool, with around 7,600 records, and secondary education, with approximately 4,900 records. Higher education represents a much smaller group, with only around 350–400 records, while the "don't know" category is minimal. 
 
-# In[37]:
+# In[39]:
 
 
 # Visualization 2: Household Wealth by Education Level
 
-wealth_plot_df=rural_eda[
+wealth_plot_df = rural_eda[
     rural_eda["education_level"].notna()
     & rural_eda["wealth_index_score_scaled"].notna()
 ].copy()
 
-plt.figure(figsize=(11,6))
+wealth_plot_df["education_display"] = (
+    wealth_plot_df["education_level"]
+    .astype(str)
+    .replace({
+        "no education, preschool/early childhood education":
+            "No Education / Preschool"
+    })
+)
+
+plt.figure(figsize=(11, 6))
+
 sns.boxplot(
     data=wealth_plot_df,
-    x="education_level",
+    x="education_display",
     y="wealth_index_score_scaled",
     color="lightblue"
 )
@@ -298,22 +317,17 @@ sns.boxplot(
 plt.title("Household Wealth by Education Level in Rural Nepal")
 plt.xlabel("Education Level")
 plt.ylabel("Scaled DHS Wealth Index Score")
+
 plt.xticks(rotation=25, ha="right")
 plt.tight_layout()
 plt.show()
 
 
-# In[ ]:
-
-
-
-
-
 # Visualization 2: Household Wealth by Education Level
 # 
-# This boxplot compares the wealth index based on education achievement in rural Nepal. This shows the difference in each category in the median wealth score. The boxplots show that the higher the education, the higher the wealth index.
+# This boxplot compares the wealth index based on education achievement in rural Nepal. This shows the difference in each category in the median wealth score. The boxplots show that the higher the education, the higher the wealth index.The boxplot shows an overall increase in household wealth scores as educational achievement increases. Households in the No Education / Preschool and basic education groups have the lowest median wealth scores, at approximately -0.5. The median increases to around -0.2 for secondary education and slightly above 0.1 for higher education.This showcases a positive association between educational achievement and household wealth, but education alone does not explain differences in household wealth.
 
-# In[7]:
+# In[34]:
 
 
 # Visualization 3: Electricity Access by Education Level
@@ -323,8 +337,17 @@ electricity_df =rural_eda[
     & rural_eda["electricity_access"].notna()
 ].copy()
 
+electricity_df["education_display"] = (
+    electricity_df["education_level"]
+    .astype(str)
+    .replace({
+        "no education, preschool/early childhood education":
+            "No Education / Preschool"
+    })
+)
+
 electricity_pct =pd.crosstab(
-    electricity_df["education_level"],
+    electricity_df["education_display"],
     electricity_df["electricity_access"],
     normalize="index"
 )*100
@@ -352,22 +375,30 @@ plt.show()
 
 # Visualization 3: Electricity Access by Education Level
 # 
-# The stacked bar chart compares electricity access across all education level categories in rural Nepal. The percentages show the proportion with and without electricity in each group. The visualization shows that the higher the education, the greater the electricity access they received.
+# The stacked bar chart compares electricity access across all education level categories in rural Nepal. The percentages show the proportion with and without electricity in each group. The visualization shows that the higher the education, the greater the electricity access they received.Electricity access is high across all education groups, with approximately 90% or more of households reporting access. But a difference appears across education levels. Households in the No Education / Preschool group have the highest percentage without electricity, at 8–9%, then basic education at around 7%. This percentage decreases to approximately 5% for secondary education and 3% for higher education.These results suggest that electricity access is generally widespread in the rural sample, but household with higher education tend to have better access.
 
-# In[8]:
+# In[48]:
 
 
 # Visualization 4: Drinking Water Sources by Education Level
-water_df=rural_eda[
+
+water_df = rural_eda[
     rural_eda["education_level"].notna()
-    &rural_eda["drinking_water_source"].notna()
-]
+    & rural_eda["drinking_water_source"].notna()
+].copy()
+
+water_df["education_display"] = water_df["education_level"].astype(str)
+
+water_df.loc[
+    water_df["education_display"] == "no education, preschool/early childhood education",
+    "education_display"
+] = "No Education"
 
 water_pct = pd.crosstab(
-    water_df["education_level"],
+    water_df["education_display"],
     water_df["drinking_water_source"],
     normalize="index"
-)*100
+) * 100
 
 plt.figure(figsize=(13, 6))
 
@@ -382,68 +413,84 @@ plt.title("Drinking Water Sources by Education Level in Rural Nepal")
 plt.xlabel("Drinking Water Source")
 plt.ylabel("Highest Education Level Attended")
 plt.xticks(rotation=45, ha="right")
+plt.yticks(rotation=0)
 plt.tight_layout()
 plt.show()
 
 
-# Viusazliton 4: 
+# Visualization 4: Drinking Water Sources by Education Level in Rural Nepal
+# 
+# The heatmap showcases the distribution of drinking water sources based on different education levels in rural Nepal. This helps identify any pattern that can differentiate the various drinking water sources by educational background. This chart makes it easy to compare which water source is commonly used across educational groups and whether educational attainment is associated with access to drinking water.Differences appear in access to more direct water connections. Piped water inside the dwelling increases from  1.1% among households with no education to 7.3% in the higher education group. Piped water to the yard or plot also reached 51.9% in the higher education group, compared with 41.9% in the No Education / Preschool group. This shows that lower education groups relie more on public tap, tube well, or boreholes.
 
-# In[46]:
+# In[38]:
 
 
-# Prepare data for interactive visualization
-interactive_water = rural_eda[
+# Visualization 5: Household Wealth by Education Level
+
+interactive_wealth = rural_eda[
     rural_eda["education_level"].notna()
-    & rural_eda["drinking_water_source"].notna()
+    & rural_eda["wealth_index_score_scaled"].notna()
+    & (rural_eda["education_level"].astype(str).str.lower() != "don't know")
 ].copy()
 
-# Calculate percentage of each drinking water source within education groups
-water_interactive_pct = (
-    pd.crosstab(
-        interactive_water["education_level"],
-        interactive_water["drinking_water_source"],
-        normalize="index"
-    ) * 100
-).reset_index()
-
-# Convert data into long format for Plotly
-water_interactive_long = water_interactive_pct.melt(
-    id_vars="education_level",
-    var_name="drinking_water_source",
-    value_name="percentage"
+interactive_wealth["education_display"] = (
+    interactive_wealth["education_level"]
+    .astype(str)
+    .replace({
+        "no education, preschool/early childhood education":
+            "No Education / Preschool"
+    })
+)
+fig = px.strip(
+    interactive_wealth,
+    x="education_display",
+    y="wealth_index_score_scaled",
+    color="education_display",
+    title="Interactive Household Wealth by Education Level in Rural Nepal",
+    labels={
+        "education_display": "Education Level",
+        "wealth_index_score_scaled": "Household Wealth Index Score"
+    },
+    hover_data={
+        "education_level": True,
+        "wealth_index_score_scaled": ":.3f"
+    },
+    stripmode="overlay"
 )
 
-
-# Create an interactive heatmap using the existing water_pct table
-
-fig = px.imshow(
-    water_pct,
-    text_auto=".1f",
-    aspect="auto",
-    color_continuous_scale="YlGnBu",
-    title="Interactive Drinking Water Sources by Education Level in Rural Nepal",
-    labels={
-        "x": "Drinking Water Source",
-        "y": "Education Level",
-        "color": "Percentage of Households"
-    }
+fig.update_traces(
+    jitter=0.35,
+    marker=dict(size=5, opacity=0.5)
 )
 
 fig.update_layout(
-    width=1100,
     height=650,
-    xaxis_tickangle=45,
-    title_x=0.5
+    width=1100,
+    margin=dict(b=100, l=80, r=40, t=80),
+    xaxis=dict(
+        tickangle=-15,
+        title="Education Level"
+    ),
+    showlegend=False
 )
 
 fig.show()
 
 
+# Visualization 5: Interactive Household Wealth by Education Level in Rural Nepal
+# 
+# This interactive scatter plot helps visualize the relationship between household wealth score and education level in rural Nepal. Each point aligns with a household; this lets you see more in depth how the wealth score varies across different education groups. Users can hover over individual points to see additional information. This visualization helps identify if there are any patterns in household wealth and explore if higher education level is associated with higher household wealth.The statistics show that average household wealth increases with educational achievement. The No Education / Preschool group has the lowest average wealth score (-0.465), while the higher education group has the highest average (0.216). In this plot, there are overlap between education groups. This suggest that educaiton achievemnts and household welatha are associated postively.
+
+# # Overall EDA Findings
+# 
+# Across the five visualizations, educational achievement appears to be associated with differences in household wealth and access to basic services in rural Nepal. Households with higher educational achievement generally have higher wealth scores, slightly greater electricity access, and more direct piped drinking water connections.
+# 
+# However, the differences are not 100% certain. Wealth scores overlap across education groups, and electricity access is already pretty high across all groups. These insights suggest that educational achievement is related to some aspects of household quality of life, but it is not the only factor influencing living conditions.
 
 # ## 2. Data Cleaning 
 # In this section, I have prepared the Nepal DHS 2022 data for analysis. I noticed that there were missing values, duplicate records, unusul values, and data type issues. I removed columns that had no data, checked for duplicate records, cleaned up variable names, and prepared a subset of rural records for the reach questions. Rather than automatically replacing or deleting scores, I maintained the missing values and unusual records. These cleaning decisions improved the consistency of the data while maintaining the information.
 
-# In[9]:
+# In[10]:
 
 
 # 2.1 Create a copy and removed empty columns
@@ -472,7 +519,7 @@ for column in important_columns:
        print(f"{column}:Column not found")   
 
 
-# In[10]:
+# In[11]:
 
 
 # 2.2 Rename Variables and Scale Wealth Index
@@ -513,7 +560,7 @@ display(
 )
 
 
-# In[41]:
+# In[12]:
 
 
 # 2.3 prepare rural dataset
@@ -539,7 +586,7 @@ print("\nMissing Values in rural dataset:")
 display(rural_clean[rural_columns].isna().sum())
 
 
-# In[12]:
+# In[13]:
 
 
 ## 2.4 Investigate Missing Edcuation Values
@@ -564,7 +611,7 @@ display(
 )
 
 
-# In[13]:
+# In[14]:
 
 
 # 2.5 Preapre date fro education level analysis
@@ -583,7 +630,7 @@ print("\nEducation level categories:")
 display(rural_eda["education_level"].value_counts())
 
 
-# In[14]:
+# In[15]:
 
 
 #2.6 finally edcaution analysis dataset
@@ -601,7 +648,7 @@ print("\nMissing education levels:")
 print(rural_analysis["education_level"].isna().sum())
 
 
-# In[15]:
+# In[16]:
 
 
 # 2.7 finally data check
@@ -671,7 +718,7 @@ display(rural_analysis["education_level"].value_counts())
 # In this section, the cleaned rural Nepal DHS dataset is being prepared for machine learning classification. The main goal is to see if living conditions can help explain differences in educational achievement. The prepared dataset is going to be used to train and evaluate multiple classification models. 
 # 
 
-# In[16]:
+# In[17]:
 
 
 # 3.1 Import Machine Learning Libraries
@@ -705,7 +752,7 @@ print("Machine Learning Libraries Imported Successfully")
 # Education level is a key variable as it examines the relationship with household condition. The features selected for the classification models include: wealth index score, drinking water source, and electricity access. These variables represent the different aspects of the living condition. 
 # 
 
-# In[17]:
+# In[18]:
 
 
 #3.2 Prepare Features and Target Variables
@@ -749,7 +796,7 @@ display(X.isna().sum())
 # 
 # The dataset is split into two sets: training and testing. These sets are split 80/20. The GroupShuffleSplit is used to make sure members in the same households are not appearing in both sets. This makes sure the models are evaluated on data they are not trained on.
 
-# In[18]:
+# In[19]:
 
 
 #3.3 Split Data into Training and Testing Sets
@@ -780,7 +827,7 @@ print("\nHouseholds appearing in both sets:",
 # 
 # For the training and testing datasets, the educational category distribution was checked. The result indicates that basic education has the largest category, while higher education has the lowest representation. The imbalance in the class is important when evaluating the model because some categories can be harder to predict than others.
 
-# In[19]:
+# In[20]:
 
 
 # 3.4 Check Education Category 
@@ -801,7 +848,7 @@ display((y_test.value_counts(normalize=True) * 100).round(2))
 # 
 # Using Scikit-leran to reoare numerical dn catgroeis feurea, i was able to create prepocressin gpioline. For the msiing nuemricla vlues, it was replcaed using medican impiratopn followed by StandardScaler. With msiing catgroical clayes, ti was handled by suing the freuwetes vlaue an donHOtEndcoder. To amke sure the asme preocporssing setps was applied fo the modela dn tersing apip;ine was used.
 
-# In[20]:
+# In[21]:
 
 
 #3.5 Create Preprocessing Pipelines for Numerical and Categorical Features
@@ -841,7 +888,7 @@ print("\nCategorical Features:", categorical_features)
 # 
 # The four classification models used for the approximation are: Baseline, Logistic Regression, Random Forest, and Decision Tree. Each model uses a different approach to categorize education achievement based on household living conditions. Having multiple models lets us compare performance and see which approach works best with the datasets.
 
-# In[21]:
+# In[22]:
 
 
 #3.6 Create Classifcation Models
@@ -860,7 +907,7 @@ print("Classification Models Created Successfully")
 # 
 # Each classification model has a combination with the preprocessing pipeline and is trained using the training dataset. The models have learned the patterns between the living condition and the education categories. After training, the models will be stored so they can be used to create predictions on the testing datasets. 
 
-# In[22]:
+# In[23]:
 
 
 #3.7 Train Classfifcation Models
@@ -886,7 +933,7 @@ for model_name, model in models.items():
 # 
 # The trained models were evaluated using the testing dataset to measure how well the predictions for education categories are. For each model, accuracy, weighted precision, weighted recall, and macro F1-score were calculated. These metrics give a different view of the model performance, plus the macro F1-score helps address the imbalance between the education categories.
 
-# In[23]:
+# In[24]:
 
 
 #3.8 Evaluate Classification Models
@@ -913,7 +960,7 @@ for model_name, pipeline in trained_models.items():
     print(f"{model_name} evaluated successfully.")
 
 
-# In[24]:
+# In[25]:
 
 
 results_df = pd.DataFrame(results).T
@@ -924,7 +971,7 @@ display(results_df.round(3))
 # 
 # The classification report was created to inspect the precision, recall, and F1 score for each education category. With this it can shoe amore detailed view of the model performance than overall accuracy. The report can also show which educational categories were harder for the model to estimate.
 
-# In[25]:
+# In[26]:
 
 
 #3.9 Classfication Reports
@@ -938,19 +985,33 @@ for model_name, pipeline in trained_models.items():
 # 
 # The confusion matrix was created to provide a visual overview of the actual and predicted education category for each classification model. The diagonal values show correct predictions, while the values off the diagonal show incorrect classifications. This visualization makes it easier to identify which equation categories the models were most confused about.
 
-# In[26]:
+# In[53]:
 
 
-#3.10 Confusion Matrices
+# 3.10 Confusion Matrices
+
 for model_name, pipeline in trained_models.items():
     y_pred = pipeline.predict(x_test)
     cm = confusion_matrix(y_test, y_pred, labels=pipeline.classes_)
+    display_labels = [
+        "No Education" if str(label) == "no education, preschool/early childhood education"
+        else label
+        for label in pipeline.classes_
+    ]
 
     plt.figure(figsize=(8, 6))
-    sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', xticklabels=pipeline.classes_, yticklabels=pipeline.classes_)
+    sns.heatmap(
+        cm,
+        annot=True,
+        fmt='d',
+        cmap='Blues',
+        xticklabels=display_labels,
+        yticklabels=display_labels
+    )
     plt.title(f'Confusion Matrix for {model_name}')
     plt.xlabel('Predicted')
     plt.ylabel('Actual')
+    plt.tight_layout()
     plt.show()
 
 
@@ -958,7 +1019,7 @@ for model_name, pipeline in trained_models.items():
 # 
 # To select the strongest trained model, the classification model was compared by the macro F1-score. Random Forest was selected because it has the highest macro F1-score. The metric was used to select the model because it gave each education category equal importance.
 
-# In[27]:
+# In[28]:
 
 
 #3.11 Select Best Model 
@@ -996,12 +1057,6 @@ print(f"Best Model F1 Score: {results_df.loc[best_model_name, 'f1_score']:.3f}")
 # 📝 <!-- Start Discussing the project here; you can add as many code cells as you need -->
 # I will begin by cleaning and organizing the DHS 2022 data and filtering to focus more on rural households in Nepal. I plan to group participants by their education and compare household wealth, employment status, and access to basic services. I plan to use charts, correlations, and statistics to identify any trends, patterns, or relationships. The DHS will be my main dataset; the World Bank and UNESCO will be used to support the information.
 
-# In[28]:
-
-
-# Start your code here
-
-
 # ## Resources and References
 # *What resources and references have you used for this project?*
 # 📝 <!-- Answer Below -->
@@ -1009,7 +1064,7 @@ print(f"Best Model F1 Score: {results_df.loc[best_model_name, 'f1_score']:.3f}")
 # 2. World Bank: https://data.worldbank.org/country/nepal 
 # 3. UNESCO UIS: https://www.uis.unesco.org/en/data/sdg4-country-profiles? 
 
-# In[29]:
+# In[30]:
 
 
 # ⚠️ Make sure you run this cell at the end of your notebook before every submission!
