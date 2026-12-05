@@ -1,8 +1,12 @@
-# Final-Project-Template
+# The Relationship Between Educational Achievements and Quality of Life in Rural Nepal
 <!-- Edit the title above with your project title -->
 
 ## Project Overview
+This project explores the relationship between educational achievement and quality of life in rural Nepal. By using data from the 2022 Nepal Demographic and Health Survey, the World Bank, and UNESCO, I have a chance to see how education relates to household wealth, electricity access, and drinking water sources.
 
+I used Python libraries like Pandas, Matplotlib, Seaborn, Plotly, and Scikit-learn to clean and process the data for regression analysis, create visualizations, and develop machine learning models.
+
+I also compared four models to see whether household characteristics could help predict education level. Overall, this project helped mt to identify patterns between achievement and household living conditions.
 ## Self Assessment and Reflection
 
 <!-- Edit the following section with your self assessment and reflection -->
@@ -12,19 +16,23 @@
 
 | Category          | Score    |
 | ----------------- | -------- |
-| **Setup**         | ... / 10 |
-| **Execution**     | ... / 20 |
-| **Documentation** | ... / 10 |
-| **Presentation**  | ... / 30 |
-| **Total**         | ... / 70 |
+| **Setup**         | 10 / 10 |
+| **Execution**     | 18 / 20 |
+| **Documentation** | 8 / 10 |
+| **Presentation**  | 26 / 30 |
+| **Total**         | 62 / 70 |
 
 ### Reflection
 <!-- Edit the following section with your reflection -->
 
 #### What went well?
+I was able to combine multiple data sources and use Python. I successfully cleaned the dataset by filtering to focus on rural households and created multiple visualizations to identify patterns.
 #### What did not go well?
+My biggest challenge was the imbalance between education groups, especially the small number of higher-education levels. This affected the machine learning results.
 #### What did you learn?
+I learned to get a better understanding of machine learning techniques like group-based data splitting and training and testing data. 
 #### What would you do differently next time?
+I would spend more time exploring and selecting relevant variables before the machine learning process. I would also consider more household and community characteristics to see if that can improve prediction performance.
 
 ---
 
